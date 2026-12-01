@@ -60,6 +60,10 @@ input[type=range]{width:100%}
    <option value="cover">ملء المقاس مع قص الزيادة</option>
    <option value="contain">احتواء كامل بدون شد (هوامش بيضاء)</option>
   </select>
+  <div class="chk"><input type="checkbox" id="trim"><label style="margin:0" for="trim">قص الحواف البيضاء تلقائياً</label></div>
+  <div class="note">بيشيل الحواف البيضاء أو الشفافة من التصميم قبل الشد. مقفول افتراضياً.</div>
+  <canvas id="tp" style="display:none;max-width:100%;margin-top:8px;border:1px solid #ccc;border-radius:6px"></canvas>
+  <div class="note" id="tinfo"></div>
   <div class="note" id="dinfo"></div>
   <div class="warn" id="dwarn"></div>
  </div>
