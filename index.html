@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>أولا جيفتس | ضبط مقاس التصميم والكيو آر</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;background:#f4f1ec;color:#222}
+header{background:#1d1a17;color:#fff;padding:14px 18px;font-size:18px;font-weight:700}
+header small{display:block;font-weight:400;opacity:.7;font-size:12px;margin-top:2px}
+main{max-width:1100px;margin:0 auto;padding:14px;display:grid;gap:14px;grid-template-columns:360px 1fr}
+@media(max-width:820px){main{grid-template-columns:1fr}}
+.card{background:#fff;border-radius:12px;padding:14px;box-shadow:0 1px 4px #0001}
+.card h2{margin:0 0 10px;font-size:15px}
+label{display:block;font-size:13px;margin:8px 0 3px;color:#555}
+input[type=text],input[type=number],select,textarea{width:100%;padding:9px;border:1px solid #ccc;border-radius:8px;font:inherit;background:#fff}
+.row{display:flex;gap:8px;align-items:end}
+.row>*{flex:1}
+button{font:inherit;border:0;border-radius:8px;padding:10px 12px;background:#b5772f;color:#fff;cursor:pointer;font-weight:600}
+button.sec{background:#e6e0d6;color:#222}
+button.del{background:#c44;padding:6px 10px}
+button:disabled{opacity:.45;cursor:default}
+.plist{max-height:180px;overflow:auto;margin-top:8px}
+.prod{display:flex;justify-content:space-between;align-items:center;padding:7px 8px;border-radius:8px;cursor:pointer;gap:6px;font-size:14px}
+.prod.sel{background:#f3e3cc}
+.prod span.d{color:#777;font-size:12px;white-space:nowrap}
+.stage{background:#ddd;border-radius:10px;padding:10px;text-align:center;min-height:200px;display:flex;align-items:center;justify-content:center;overflow:auto}
+#cv{max-width:100%;height:auto;touch-action:none;background:#fff;box-shadow:0 2px 10px #0004;cursor:crosshair}
+.note{font-size:12px;color:#666;margin-top:6px;line-height:1.6}
+.warn{background:#fff3cd;color:#664d03;padding:8px;border-radius:8px;font-size:13px;margin-top:8px;display:none}
+.ok{color:#1a7f37}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+input[type=range]{width:100%}
+.chk{display:flex;gap:6px;align-items:center;margin-top:8px;font-size:13px}
+</style>
+</head>
+<body>
+<header>أولا جيفتس: ضبط مقاس التصميم + الكيو آر للطباعة<small>بدون ذكاء اصطناعي. التصميم بيتشد للمقاس بس، والكيو آر بيتحط بعد الشد فمبيتمطش.</small></header>
+<main>
+<div>
+ <div class="card">
+  <h2>1) المنتجات (المقاس بالسنتيمتر)</h2>
+  <label>اسم المنتج</label><input type="text" id="pn" placeholder="مثال: علبة ريد بول">
+  <div class="row">
+   <div><label>العرض (سم)</label><input type="number" id="pw" step="0.1" min="0.5" inputmode="decimal"></div>
+   <div><label>الطول (سم)</label><input type="number" id="ph" step="0.1" min="0.5" inputmode="decimal"></div>
+  </div>
+  <div class="btns"><button id="padd">إضافة منتج</button><button class="sec" id="pupd">حفظ تعديل المحدد</button></div>
+  <div class="plist" id="plist"></div>
+  <div class="btns"><button class="sec" id="pexp">تصدير المنتجات</button><button class="sec" id="pimp">استيراد</button><input type="file" id="pimpf" accept="application/json" hidden></div>
+  <div class="note">المنتجات بتتحفظ في المتصفح على الجهاز ده. للنسخ الاحتياطي أو فتحها على جهاز تاني استخدم تصدير واستيراد.</div>
+ </div>
+ <div class="card" style="margin-top:14px">
+  <h2>2) صورة التصميم</h2>
+  <input type="file" id="df" accept="image/*">
+  <label>طريقة الضبط</label>
+  <select id="fit">
+   <option value="stretch">شد للمقاس بالظبط (الافتراضي)</option>
+   <option value="cover">ملء المقاس مع قص الزيادة</option>
+   <option value="contain">احتواء كامل بدون شد (هوامش بيضاء)</option>
+  </select>
+  <div class="note" id="dinfo"></div>
+  <div class="warn" id="dwarn"></div>
+ </div>
+ <div class="card" style="margin-top:14px">
+  <h2>3) الكيو آر</h2>
+  <label>اكتب اللينك (هتولده أنا)</label><input type="text" id="qt" placeholder="https://..." dir="ltr">
+  <label>أو ارفع صورة الكيو آر</label><input type="file" id="qf" accept="image/*">
+  <label>حجم الكيو آر: <b id="qsv"></b> سم</label><input type="range" id="qs" min="1" max="12" step="0.1" value="3">
+  <div class="chk"><input type="checkbox" id="qw" checked><label style="margin:0">خلفية بيضاء حوالين الكيو آر</label></div>
+  <div class="btns"><button class="sec" id="qclr">شيل الكيو آر</button></div>
+  <div class="note">اسحب الكيو آر على المعاينة للمكان الفاضي في التصميم. بيتحط بعد الشد وبيتفرد بوضوح كامل.</div>
+ </div>
+</div>
+<div>
+ <div class="card">
+  <h2>المعاينة <span id="mi" style="font-weight:400;color:#666;font-size:13px"></span></h2>
+  <div class="stage"><canvas id="cv" width="10" height="10"></canvas></div>
+  <div class="btns">
+   <button id="expng">تنزيل PNG للمطبعة (300 دي بي آي)</button>
+   <button id="expdf">تنزيل PDF بالمقاس الحقيقي</button>
+  </div>
+  <div class="note" id="einfo"></div>
+ </div>
+</div>
+</main>
+<script src="qrcode.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
