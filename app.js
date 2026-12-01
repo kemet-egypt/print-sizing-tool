@@ -2,7 +2,7 @@
 'use strict';
 var $=function(i){return document.getElementById(i)};
 var DPI=300, KEY='aula_print_products_v1';
-var products=[], selId=null, design=null, designName='design', qrImg=null;
+var products=[], selId=null, design=null, trimCache=null, designName='design', qrImg=null;
 var qr={x:0.8,y:0.2,placed:false}; // center, fractions of canvas
 function load(){try{products=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){products=null}
  if(!products){products=[{id:'p1',name:'علبة ريد بول (مثال، عدّل المقاس)',w:17,h:12}];save()}
@@ -27,11 +27,23 @@ $('pimp').onclick=function(){$('pimpf').click()};
 $('pimpf').onchange=function(e){var f=e.target.files[0];if(!f)return;var r=new FileReader();r.onload=function(){try{var a=JSON.parse(r.result);if(!Array.isArray(a))throw 0;
  a.forEach(function(x){if(x&&x.name&&x.w>0&&x.h>0)products.push({id:'p'+Math.random().toString(36).slice(2),name:String(x.name),w:+x.w,h:+x.h})});save();renderList();draw()}catch(er){alert('ملف غير صالح')}};r.readAsText(f);e.target.value=''};
 function loadImg(file,cb){var u=URL.createObjectURL(file),i=new Image();i.onload=function(){cb(i)};i.onerror=function(){alert('مقدرتش أفتح الصورة دي')};i.src=u}
-$('df').onchange=function(e){var f=e.target.files[0];if(!f)return;designName=f.name.replace(/\.[^.]+$/,'');loadImg(f,function(i){design=i;draw()})};
+$('df').onchange=function(e){var f=e.target.files[0];if(!f)return;trimCache=null;designName=f.name.replace(/\.[^.]+$/,'');loadImg(f,function(i){design=i;draw()})};
 $('qf').onchange=function(e){var f=e.target.files[0];if(!f)return;loadImg(f,function(i){qrImg=i;$('qt').value='';draw()})};
 $('qt').oninput=function(){if($('qt').value.trim())qrImg=null;draw()};
-$('qs').oninput=draw;$('qw').onchange=draw;$('fit').onchange=draw;
+$('trim').onchange=draw;$('qs').oninput=draw;$('qw').onchange=draw;$('fit').onchange=draw;
 $('qclr').onclick=function(){qrImg=null;$('qt').value='';$('qf').value='';draw()};
+function trimBox(img){
+ if(trimCache&&trimCache.img===img)return trimCache.box;
+ var w=img.naturalWidth,h=img.naturalHeight,c=document.createElement('canvas');c.width=w;c.height=h;var g=c.getContext('2d');g.drawImage(img,0,0);
+ var d=g.getImageData(0,0,w,h).data;
+ function blank(i){return d[i+3]<12||(d[i]>=244&&d[i+1]>=244&&d[i+2]>=244)}
+ function rowBlank(y){var bad=0,lim=Math.max(1,Math.floor(w*0.004));for(var x=0;x<w;x++){if(!blank((y*w+x)*4)){bad++;if(bad>lim)return false}}return true}
+ function colBlank(x,y0,y1){var bad=0,lim=Math.max(1,Math.floor((y1-y0)*0.004));for(var y=y0;y<y1;y++){if(!blank((y*w+x)*4)){bad++;if(bad>lim)return false}}return true}
+ var t=0,b=h;while(t<h-1&&rowBlank(t))t++;while(b>t+1&&rowBlank(b-1))b--;
+ var l=0,r=w;while(l<w-1&&colBlank(l,t,b))l++;while(r>l+1&&colBlank(r-1,t,b))r--;
+ var box={x:l,y:t,w:r-l,h:b-t,top:t,bottom:h-b,left:l,right:w-r};
+ trimCache={img:img,box:box};return box}
+function srcRect(){if(!design)return null;if($('trim').checked){var b=trimBox(design);return[b.x,b.y,b.w,b.h]}return[0,0,design.naturalWidth,design.naturalHeight]}
 function hasQR(){return !!qrImg||!!$('qt').value.trim()}
 function qrModules(){var t=$('qt').value.trim();if(!t)return null;var q=qrcode(0,'M');q.addData(t,'Byte');q.make();return q}
 // render at given dpi into a new canvas, forPreview adds no overlay
@@ -39,10 +51,9 @@ function render(dpi){var p=sel();if(!p)return null;
  var W=Math.max(1,Math.round(p.w/2.54*dpi)),H=Math.max(1,Math.round(p.h/2.54*dpi));
  var c=document.createElement('canvas');c.width=W;c.height=H;var g=c.getContext('2d');
  g.fillStyle='#fff';g.fillRect(0,0,W,H);g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';
- if(design){var m=$('fit').value,iw=design.naturalWidth,ih=design.naturalHeight;
-  if(m==='stretch')drawStep(g,design,0,0,iw,ih,0,0,W,H);
-  else{var s=m==='cover'?Math.max(W/iw,H/ih):Math.min(W/iw,H/ih);var dw=iw*s,dh=ih*s;
-   if(m==='cover'){drawStep(g,design,0,0,iw,ih,(W-dw)/2,(H-dh)/2,dw,dh)}else drawStep(g,design,0,0,iw,ih,(W-dw)/2,(H-dh)/2,dw,dh)}}
+ if(design){var m=$('fit').value,sr=srcRect(),sx0=sr[0],sy0=sr[1],iw=sr[2],ih=sr[3];
+  if(m==='stretch')drawStep(g,design,sx0,sy0,iw,ih,0,0,W,H);
+  else{var s=m==='cover'?Math.max(W/iw,H/ih):Math.min(W/iw,H/ih);var dw=iw*s,dh=ih*s;drawStep(g,design,sx0,sy0,iw,ih,(W-dw)/2,(H-dh)/2,dw,dh)}}
  if(hasQR()){var side=Math.min(parseFloat($('qs').value)/2.54*dpi,W,H);side=Math.round(side);
   var x=Math.round(qr.x*W-side/2),y=Math.round(qr.y*H-side/2);x=Math.max(0,Math.min(W-side,x));y=Math.max(0,Math.min(H-side,y));
   if(qrImg){if($('qw').checked){g.fillStyle='#fff';g.fillRect(x,y,side,side)}
@@ -70,8 +81,14 @@ function info(p){var W=Math.round(p.w/2.54*DPI),H=Math.round(p.h/2.54*DPI);
  var e='المقاس النهائي: '+W+' × '+H+' بكسل عند 300 دي بي آي ('+p.w+' × '+p.h+' سم).';
  $('einfo').textContent=e;var wn=$('dwarn'),di=$('dinfo');wn.style.display='none';
  if(!design){di.textContent='لسه مرفعتش تصميم.';return}
- var iw=design.naturalWidth,ih=design.naturalHeight,m=$('fit').value;
- di.textContent='التصميم: '+iw+' × '+ih+' بكسل.';var msg=[];
+ var sr=srcRect(),iw=sr[2],ih=sr[3],m=$('fit').value;var ti=$('tinfo'),tp=$('tp');
+ di.textContent='التصميم: '+design.naturalWidth+' × '+design.naturalHeight+' بكسل'+(iw!==design.naturalWidth||ih!==design.naturalHeight?' (بعد القص: '+iw+' × '+ih+')':'')+'.';
+ if($('trim').checked){var bx=trimBox(design),k=design.naturalWidth/(p.w/2.54*DPI),cm=function(px){return (px/design.naturalWidth*p.w).toFixed(2)};
+  ti.textContent=(bx.top+bx.bottom+bx.left+bx.right===0)?'مفيش حواف بيضاء اتلقت، التصميم زي ما هو.':'اتقص (بكسل): فوق '+bx.top+'، تحت '+bx.bottom+'، شمال '+bx.left+'، يمين '+bx.right+'. المناطق الحمرا في المعاينة هي المقصوصة.';
+  var sc=Math.min(1,400/design.naturalWidth);tp.width=Math.round(design.naturalWidth*sc);tp.height=Math.round(design.naturalHeight*sc);var tg=tp.getContext('2d');tg.drawImage(design,0,0,tp.width,tp.height);
+  tg.fillStyle='rgba(220,30,30,.45)';tg.fillRect(0,0,tp.width,bx.top*sc);tg.fillRect(0,(bx.y+bx.h)*sc,tp.width,bx.bottom*sc);tg.fillRect(0,0,bx.left*sc,tp.height);tg.fillRect((bx.x+bx.w)*sc,0,bx.right*sc,tp.height);
+  tg.strokeStyle='#c00';tg.lineWidth=1;tg.strokeRect(bx.x*sc,bx.y*sc,bx.w*sc,bx.h*sc);tp.style.display='block'}
+ else{ti.textContent='';tp.style.display='none'}var msg=[];
  var sx=W/iw,sy=H/ih;
  if(m==='stretch'){var d=Math.abs(sx/sy-1)*100;if(d>=2)msg.push('الشد هيغير نسبة الصورة بحوالي '+d.toFixed(0)+'%. ده المطلوب لو المطبعة بتمطها كده، بس الوشوش هتتأثر لو النسبة مختلفة كتير.');}
  var up=Math.max(sx,sy);if(m==='contain')up=Math.min(sx,sy);if(m==='stretch')up=Math.max(sx,sy);
